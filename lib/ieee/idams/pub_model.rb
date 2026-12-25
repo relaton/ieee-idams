@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+require "cgi/escape"
+
 module Ieee
   module Idams
     # Represents an IEEE IDAMS publication record
