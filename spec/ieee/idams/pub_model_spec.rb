@@ -30,6 +30,7 @@ RSpec.describe Ieee::Idams::PubModel do # rubocop:disable Metrics/BlockLength
       <<~RUBY
         abort "CGI is preloaded" if defined?(CGI)
         require "ieee-idams"
+        abort "loading ieee-idams loads CGI" if defined?(CGI)
         article = Struct.new(:title).new("A &amp; B")
         publication = Ieee::Idams::PubModel.new
         publication.volume = Struct.new(:article).new(article)

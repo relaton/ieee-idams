@@ -1,7 +1,5 @@
 # frozen_string_literal: true
 
-require "cgi/escape"
-
 module Ieee
   module Idams
     # Represents an IEEE IDAMS publication record
@@ -14,7 +12,7 @@ module Ieee
 
       def btitle
         t = []
-        content = CGI.unescapeHTML volume.article.title
+        content = Escape.unescape_html volume.article.title
         if content =~ /\A(.+)\s[-\u2014]\sredline\z/i
           t << { content: Regexp.last_match(1),
                  type: "title-main" }
