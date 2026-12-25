@@ -20,6 +20,7 @@ module Ieee
     autoload :ConfGroup, "ieee/idams/conf_group.rb"
     autoload :Copyright, "ieee/idams/copyright.rb"
     autoload :CopyrightGroup, "ieee/idams/copyright_group.rb"
+    autoload :Escape, "ieee/idams/escape.rb"
     autoload :IcsCodeTerm, "ieee/idams/ics_code_term.rb"
     autoload :IcsCodes, "ieee/idams/ics_codes.rb"
     autoload :Isbn, "ieee/idams/isbn.rb"
