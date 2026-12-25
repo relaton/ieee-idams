@@ -26,22 +26,33 @@ RSpec.describe Ieee::Idams::PubModel do # rubocop:disable Metrics/BlockLength
   end
 
   context "when only ieee-idams is loaded" do
+    # `PubModel` is autoloaded, so the guard has to run after a title was
+    # actually decoded: a `require "cgi/escape"` inside pub_model.rb is
+    # invisible to a check that only loads the gem.
     let(:script) do
       <<~RUBY
         abort "CGI is preloaded" if defined?(CGI)
         require "ieee-idams"
-        abort "loading ieee-idams loads CGI" if defined?(CGI)
         article = Struct.new(:title).new("A &amp; B")
         publication = Ieee::Idams::PubModel.new
         publication.volume = Struct.new(:article).new(article)
         print publication.btitle.first[:content]
+        abort "decoding a title loads CGI" if defined?(CGI)
       RUBY
     end
 
-    it "unescapes the title" do
-      stdout, stderr = Open3.capture3(RbConfig.ruby, "-I", "lib", "-e", script)
+    let(:run) { Open3.capture3(RbConfig.ruby, "-I", "lib", "-e", script) }
 
-      expect(stdout).to eq("A & B"), stderr
+    it "unescapes the title" do
+      stdout, = run
+
+      expect(stdout).to eq("A & B")
+    end
+
+    it "decodes it without CGI" do
+      _, stderr, status = run
+
+      expect(status.success?).to be(true), stderr
     end
   end
 
