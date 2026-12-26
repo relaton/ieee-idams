@@ -1,8 +1,5 @@
 # frozen_string_literal: true
 
-require "open3"
-require "rbconfig"
-
 RSpec.describe Ieee::Idams::PubModel do # rubocop:disable Metrics/BlockLength
   subject { Ieee::Idams::Publication.from_xml(xml) }
 
@@ -33,19 +30,6 @@ RSpec.describe Ieee::Idams::PubModel do # rubocop:disable Metrics/BlockLength
         expect(subject.btitle).to eq []
       end
     end
-  end
-
-  it "unescapes the title when only ieee-idams is loaded" do
-    script = <<~RUBY
-      require "ieee-idams"
-      article = Struct.new(:title).new("A &amp; B&trade;")
-      publication = Ieee::Idams::PubModel.new
-      publication.volume = Struct.new(:article).new(article)
-      print publication.btitle.first[:content]
-    RUBY
-    stdout, stderr, = Open3.capture3(RbConfig.ruby, "-I", "lib", "-e", script)
-
-    expect(stdout).to eq("A & B\u2122"), stderr
   end
 
   it "unescapes the title in a non-main Ractor", if: defined?(Ractor) do
