@@ -2,6 +2,6 @@
 
 module Ieee
   module Idams
-    VERSION = "1.20.6"
+    VERSION = "1.20.7"
   end
 end
