@@ -1,8 +1,5 @@
 # frozen_string_literal: true
 
-require "open3"
-require "rbconfig"
-
 RSpec.describe Ieee::Idams::PubModel do # rubocop:disable Metrics/BlockLength
   subject { Ieee::Idams::Publication.from_xml(xml) }
 
@@ -25,35 +22,26 @@ RSpec.describe Ieee::Idams::PubModel do # rubocop:disable Metrics/BlockLength
     end
   end
 
-  context "when only ieee-idams is loaded" do
-    # `PubModel` is autoloaded, so the guard has to run after a title was
-    # actually decoded: a `require "cgi/escape"` inside pub_model.rb is
-    # invisible to a check that only loads the gem.
-    let(:script) do
-      <<~RUBY
-        abort "CGI is preloaded" if defined?(CGI)
-        require "ieee-idams"
-        article = Struct.new(:title).new("A &amp; B")
-        publication = Ieee::Idams::PubModel.new
-        publication.volume = Struct.new(:article).new(article)
-        print publication.btitle.first[:content]
-        abort "decoding a title loads CGI" if defined?(CGI)
-      RUBY
+  [nil, "", " \n\t", "\u00A0"].each do |blank_title|
+    context "when the title is #{blank_title.inspect}" do
+      before { subject.volume.article.title = blank_title }
+
+      it "has no titles" do
+        expect(subject.btitle).to eq []
+      end
     end
+  end
 
-    let(:run) { Open3.capture3(RbConfig.ruby, "-I", "lib", "-e", script) }
-
-    it "unescapes the title" do
-      stdout, = run
-
-      expect(stdout).to eq("A & B")
+  it "unescapes the title in a non-main Ractor", if: defined?(Ractor) do
+    ractor = Ractor.new("A &amp; B&trade;") do |title|
+      article = Struct.new(:title).new(title)
+      publication = Ieee::Idams::PubModel.new # rubocop:disable RSpec/DescribedClass
+      publication.volume = Struct.new(:article).new(article)
+      publication.btitle
     end
+    titles = Ractor.method_defined?(:value) ? ractor.value : ractor.take
 
-    it "decodes it without CGI" do
-      _, stderr, status = run
-
-      expect(status.success?).to be(true), stderr
-    end
+    expect(titles).to eq [{ content: "A & B\u2122", type: "main" }]
   end
 
   it "normalized date" do

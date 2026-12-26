@@ -2,3 +2,4 @@
 
 require "lutaml/model"
 require_relative "ieee/idams"
+require_relative "ieee/idams/escape"

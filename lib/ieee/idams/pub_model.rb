@@ -10,9 +10,14 @@ module Ieee
       attr_accessor :title, :normtitle, :standardsfamilytitle,
                     :publicationinfo, :volume
 
+      # @return [Array<Hash>] array of hashes with keys :content and :type,
+      #   empty when the source title is nil or blank
       def btitle
+        source_title = volume.article.title
+        return [] if source_title.to_s.match?(/\A[[:space:]]*\z/)
+
         t = []
-        content = Escape.unescape_html volume.article.title
+        content = Escape.unescape_html source_title
         if content =~ /\A(.+)\s[-\u2014]\sredline\z/i
           t << { content: Regexp.last_match(1),
                  type: "title-main" }
