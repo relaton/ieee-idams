@@ -79,10 +79,6 @@ RSpec.describe Ieee::Idams::Escape do
     expect(stdout).to eq("nil")
   end
 
-  # The reason this module exists (relaton#902, relaton#904): CGI's class
-  # variables and its non-shareable escape table raise Ractor::IsolationError
-  # in a non-main Ractor, so a crawler's worker pool could not read a title at
-  # all. The decoder itself has to be callable where the crawler calls it.
   if defined?(Ractor)
     it "decodes a title in a non-main Ractor" do
       # A worker Ractor resolves constants on its own: `described_class` is a

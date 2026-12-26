@@ -6,10 +6,9 @@ module Ieee
   module Idams
     # HTML entity decoding without the CGI library (relaton#904, #902).
     #
-    # `CGI` and `cgi/escape` keep class variables (`@@accept_charset`) and a
-    # non-shareable escape table, so a non-main Ractor raises
-    # `Ractor::IsolationError` the moment it touches them — a crawler that
-    # reads IDAMS records from a worker pool therefore cannot load `cgi` at all.
+    # `CGI.unescapeHTML` does not decode names such as `&trade;`. Other CGI
+    # methods, such as `CGI.unescape`, read a class variable and raise
+    # `Ractor::IsolationError` in a non-main Ractor.
     #
     # The names come from the lutaml table, a frozen Hash of Integers, which is
     # shareable across Ractors.
