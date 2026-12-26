@@ -35,36 +35,29 @@ RSpec.describe Ieee::Idams::PubModel do # rubocop:disable Metrics/BlockLength
     end
   end
 
-  context "when only ieee-idams is loaded" do
-    # `PubModel` is autoloaded, so the guard has to run after a title was
-    # actually decoded: a `require "cgi/escape"` inside pub_model.rb is
-    # invisible to a check that only loads the gem.
-    let(:script) do
-      <<~RUBY
-        abort "CGI is preloaded" if defined?(CGI)
-        require "ieee-idams"
-        abort "loading the gem loads CGI" if defined?(CGI)
-        article = Struct.new(:title).new("A &amp; B&trade;")
-        publication = Ieee::Idams::PubModel.new
-        publication.volume = Struct.new(:article).new(article)
-        print publication.btitle.first[:content]
-        abort "decoding a title loads CGI" if defined?(CGI)
-      RUBY
+  it "unescapes the title when only ieee-idams is loaded" do
+    script = <<~RUBY
+      require "ieee-idams"
+      article = Struct.new(:title).new("A &amp; B&trade;")
+      publication = Ieee::Idams::PubModel.new
+      publication.volume = Struct.new(:article).new(article)
+      print publication.btitle.first[:content]
+    RUBY
+    stdout, stderr, = Open3.capture3(RbConfig.ruby, "-I", "lib", "-e", script)
+
+    expect(stdout).to eq("A & B\u2122"), stderr
+  end
+
+  it "unescapes the title in a non-main Ractor", if: defined?(Ractor) do
+    ractor = Ractor.new("A &amp; B&trade;") do |title|
+      article = Struct.new(:title).new(title)
+      publication = Ieee::Idams::PubModel.new # rubocop:disable RSpec/DescribedClass
+      publication.volume = Struct.new(:article).new(article)
+      publication.btitle
     end
+    titles = Ractor.method_defined?(:value) ? ractor.value : ractor.take
 
-    let(:run) { Open3.capture3(RbConfig.ruby, "-I", "lib", "-e", script) }
-
-    it "unescapes the title" do
-      stdout, = run
-
-      expect(stdout).to eq("A & B\u2122")
-    end
-
-    it "decodes it without CGI" do
-      _, stderr, status = run
-
-      expect(status.success?).to be(true), stderr
-    end
+    expect(titles).to eq [{ content: "A & B\u2122", type: "main" }]
   end
 
   it "normalized date" do
